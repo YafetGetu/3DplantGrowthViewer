@@ -268,17 +268,18 @@ static void testSunflowerHeliotropismAndMaturity() {
     }
     assert(sf->getHeadYawDeg() > 60.0f);
 
-    // Grow to full maturity (past young bloom window): stops tracking sun
-    for (int i = 0; i < 45; ++i) {
+    // Even at full bloom, sunflower keeps following sun when moved
+    while (sf->getGrowthProgress() < 1.0f) {
         sf->water(1.0f);
         sf->update(1.0f, 0.92f);
     }
-    assert(!sf->isTrackingSun());
+    assert(sf->isTrackingSun());
     sf->setLightPosition(-20.0f, 12.0f, 0.0f);
-    for (int i = 0; i < 10; ++i) {
+    for (int i = 0; i < 16; ++i) {
+        sf->water(1.0f);
         sf->update(0.5f, 0.92f);
     }
-    assert(sf->getHeadYawDeg() > 80.0f); // stays facing East
+    assert(sf->getHeadYawDeg() < -60.0f);
 }
 
 static void testLavenderBeesAndButterfliesDayNight() {

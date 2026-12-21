@@ -12,19 +12,14 @@ namespace FlowerSim {
 namespace {
 constexpr float kEastYawDeg = 90.0f;
 constexpr float kEastPitchDeg = 48.0f;
-constexpr float kMatureHoldSec = 30.0f;
 }
 
 bool Sunflower::isTrackingSun() const {
-    return growthProgress_ >= 0.55f && matureAgeSec_ < kMatureHoldSec;
+    return growthProgress_ >= 0.55f;
 }
 
 void Sunflower::updateSpeciesBehavior(float dt, float /*sunlight*/) {
     if (dt <= 0.0f) return;
-
-    if (growthProgress_ >= 0.999f) {
-        matureAgeSec_ += dt;
-    }
 
     float targetYaw = kEastYawDeg;
     float targetPitch = kEastPitchDeg;

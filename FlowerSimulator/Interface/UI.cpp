@@ -256,13 +256,10 @@ void UI::render(int winW, int winH,
             const auto* sf = dynamic_cast<const Sunflower*>(sel);
             if (sf && sf->isTrackingSun()) {
                 const char* msg = lighting.isNight()
-                                      ? "Young head: turning East"
-                                      : "Young head: tracking Sun";
+                                      ? "Head: turning East (night)"
+                                      : "Head: tracking Sun";
                 drawText(rightX + 12.0f, rightY + 238.0f, msg,
                          GLUT_BITMAP_HELVETICA_12, 0.98f, 0.86f, 0.36f);
-            } else if (sel->getGrowthProgress() >= 0.99f) {
-                drawText(rightX + 12.0f, rightY + 238.0f, "Mature head: facing East",
-                         GLUT_BITMAP_HELVETICA_12, 0.72f, 0.82f, 0.88f);
             }
         }
 
