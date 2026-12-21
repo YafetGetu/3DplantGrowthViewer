@@ -12,15 +12,19 @@ namespace FlowerSim {
 namespace {
 constexpr float kEastYawDeg = 90.0f;
 constexpr float kEastPitchDeg = 48.0f;
-constexpr float kMatureProgress = 0.96f;
+constexpr float kMatureHoldSec = 30.0f;
 }
 
 bool Sunflower::isTrackingSun() const {
-    return growthProgress_ >= 0.55f && growthProgress_ < kMatureProgress;
+    return growthProgress_ >= 0.55f && matureAgeSec_ < kMatureHoldSec;
 }
 
 void Sunflower::updateSpeciesBehavior(float dt, float /*sunlight*/) {
     if (dt <= 0.0f) return;
+
+    if (growthProgress_ >= 0.999f) {
+        matureAgeSec_ += dt;
+    }
 
     float targetYaw = kEastYawDeg;
     float targetPitch = kEastPitchDeg;
@@ -35,8 +39,8 @@ void Sunflower::updateSpeciesBehavior(float dt, float /*sunlight*/) {
     }
 
     // Slowly rotate the flower head toward its target orientation
-    const float yawRate = 28.0f * dt;
-    const float pitchRate = 18.0f * dt;
+    const float yawRate = 48.0f * dt;
+    const float pitchRate = 24.0f * dt;
 
     float yawDelta = wrapAngleDeg(targetYaw - headYawDeg_);
     if (std::abs(yawDelta) <= yawRate) {

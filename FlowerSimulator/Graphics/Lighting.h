@@ -17,6 +17,11 @@ public:
     void adjustSunlight(float delta);
     void toggleDayNight();
 
+    // Sun azimuth across the sky: 0.0 = East (+X), 0.5 = Noon (-Z), 1.0 = West (-X)
+    void setSunAzimuth(float azimuth);
+    void adjustSunAzimuth(float delta);
+    float getSunAzimuth() const { return sunAzimuth_; }
+
     float getSunlight() const { return sunlight_; }
     bool isNight() const;
 
@@ -28,8 +33,9 @@ public:
 
 private:
     float sunlight_;
+    float sunAzimuth_;
 
-    void celestialAngles(float& outAngle) const;
+    void celestialAngles(float& outElevAngle, float& outDirX, float& outDirZ) const;
 };
 
 } // namespace FlowerSim

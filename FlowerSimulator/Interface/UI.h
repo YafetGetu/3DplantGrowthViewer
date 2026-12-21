@@ -22,6 +22,7 @@ struct UIState {
     GardenTool activeTool = GardenTool::Plant;
     int activeColorIndex = 0;
     bool simPaused = false;
+    bool autoMoveSun = false;
     float simSpeed = 1.0f;
     std::string statusMessage = "Select a species and click the soil bed to plant.";
 };

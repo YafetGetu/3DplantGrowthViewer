@@ -67,10 +67,18 @@ void drawGlowDisc(float cx, float cy, float cz, float radius,
 
 } // namespace
 
-Lighting::Lighting() : sunlight_(0.78f) {}
+Lighting::Lighting() : sunlight_(0.78f), sunAzimuth_(0.28f) {}
 
 void Lighting::setSunlight(float level) {
     sunlight_ = Anim::clamp01(level);
+}
+
+void Lighting::setSunAzimuth(float azimuth) {
+    sunAzimuth_ = Anim::clamp01(azimuth);
+}
+
+void Lighting::adjustSunAzimuth(float delta) {
+    setSunAzimuth(sunAzimuth_ + delta);
 }
 
 void Lighting::adjustSunlight(float delta) {
@@ -90,18 +98,22 @@ float Lighting::getDayFactor() const {
     return Anim::smoothstep(0.10f, 0.34f, sunlight_);
 }
 
-void Lighting::celestialAngles(float& outAngle) const {
-    // Low, visible arc: dawn/moonrise near the horizon up to a gentle afternoon height.
-    outAngle = Anim::lerpf(0.06f, 0.30f, sunlight_);
+void Lighting::celestialAngles(float& outElevAngle, float& outDirX, float& outDirZ) const {
+    // Sun/moon arcs across the sky from East (+X) through Noon (-Z) to West (-X).
+    float azRad = Anim::lerpf(1.32f, -1.32f, sunAzimuth_);
+    outDirX = std::sin(azRad);
+    outDirZ = -std::cos(azRad);
+    float arcLift = 0.12f * std::sin(sunAzimuth_ * kPi);
+    outElevAngle = Anim::lerpf(0.06f, 0.30f, sunlight_) + arcLift;
 }
 
 void Lighting::getCelestialPosition(float& outX, float& outY, float& outZ) const {
-    float angle = 0.0f;
-    celestialAngles(angle);
+    float angle = 0.0f, dirX = kCelestialDirX, dirZ = kCelestialDirZ;
+    celestialAngles(angle, dirX, dirZ);
     float horizontal = 30.0f * std::cos(angle);
-    outX = kCelestialDirX * horizontal;
+    outX = dirX * horizontal;
     outY = 30.0f * std::sin(angle) * 0.65f + 1.6f;
-    outZ = kCelestialDirZ * horizontal;
+    outZ = dirZ * horizontal;
 }
 
 void Lighting::init() const {
@@ -139,12 +151,12 @@ void Lighting::apply() const {
     glFogf(GL_FOG_END, 70.0f);
 
     // Sun/moon arc from low horizon to high noon.
-    float angle = 0.0f;
-    celestialAngles(angle);
+    float angle = 0.0f, dirX = kCelestialDirX, dirZ = kCelestialDirZ;
+    celestialAngles(angle, dirX, dirZ);
     float lightHorizontal = 14.0f * std::cos(angle);
-    float sunX = kCelestialDirX * lightHorizontal;
+    float sunX = dirX * lightHorizontal;
     float sunY = 14.0f * std::sin(angle) * 0.65f + 1.2f;
-    float sunZ = kCelestialDirZ * lightHorizontal;
+    float sunZ = dirZ * lightHorizontal;
     GLfloat light0Pos[] = { sunX, sunY, sunZ, 0.0f }; // directional
 
     float amb = Anim::lerpf(Anim::lerpf(0.16f, 0.36f, sunlight_), 0.08f, night);

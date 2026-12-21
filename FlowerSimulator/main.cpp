@@ -114,6 +114,14 @@ void timerCallback(int /*value*/) {
     gCamera.setMoveInput(moveFwd, moveRgt, moveUp);
     gCamera.update(dt);
 
+    if (gUIState.autoMoveSun && !gUIState.simPaused) {
+        static float sSunDir = 1.0f;
+        float nextAz = gLighting.getSunAzimuth() + sSunDir * 0.12f * dt * gUIState.simSpeed;
+        if (nextAz >= 1.0f) { nextAz = 1.0f; sSunDir = -1.0f; }
+        if (nextAz <= 0.0f) { nextAz = 0.0f; sSunDir = 1.0f; }
+        gLighting.setSunAzimuth(nextAz);
+    }
+
     float lightX = 0.0f, lightY = 0.0f, lightZ = 0.0f;
     gLighting.getCelestialPosition(lightX, lightY, lightZ);
     gGarden.update(dt * gUIState.simSpeed, gLighting.getSunlight(), gUIState.simPaused,
@@ -290,6 +298,15 @@ void keyboardCallback(unsigned char key, int /*x*/, int /*y*/) {
             gUIState.statusMessage = gLighting.isNight()
                                          ? "Night falls - the moon rises."
                                          : "Sunrise - daylight returns.";
+            break;
+        case 'm': case 'M':
+            gUIState.autoMoveSun = !gUIState.autoMoveSun;
+            if (gUIState.autoMoveSun && gLighting.isNight()) {
+                gLighting.setSunlight(0.90f);
+            }
+            gUIState.statusMessage = gUIState.autoMoveSun
+                                         ? "Sun moving across the sky - young sunflowers track it."
+                                         : "Stopped sun movement.";
             break;
         case 27: // Escape
             glutLeaveMainLoop();

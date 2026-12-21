@@ -1,4 +1,5 @@
 #include "UI.h"
+#include "../Flowers/Sunflower.h"
 
 #ifdef _WIN32
 #define NOMINMAX
@@ -29,7 +30,10 @@ enum ButtonId {
     BTN_SPEED_CYCLE  = 412,
     BTN_DAY_NIGHT    = 413,
     BTN_TOP_VIEW     = 414,
-    BTN_FREE_FLY     = 415
+    BTN_FREE_FLY     = 415,
+    BTN_MOVE_SUN     = 416,
+    BTN_SUN_LEFT     = 417,
+    BTN_SUN_RIGHT    = 418
 };
 } // namespace
 
@@ -248,6 +252,20 @@ void UI::render(int winW, int winH,
         std::snprintf(buf, sizeof(buf), "Growth Rate: %.3f/s", sel->getGrowthSpeed());
         drawText(rightX + 12.0f, rightY + 222.0f, buf, GLUT_BITMAP_HELVETICA_12, 0.75f, 0.80f, 0.85f);
 
+        if (sel->getSpecies() == FlowerSpecies::Sunflower) {
+            const auto* sf = dynamic_cast<const Sunflower*>(sel);
+            if (sf && sf->isTrackingSun()) {
+                const char* msg = lighting.isNight()
+                                      ? "Young head: turning East"
+                                      : "Young head: tracking Sun";
+                drawText(rightX + 12.0f, rightY + 238.0f, msg,
+                         GLUT_BITMAP_HELVETICA_12, 0.98f, 0.86f, 0.36f);
+            } else if (sel->getGrowthProgress() >= 0.99f) {
+                drawText(rightX + 12.0f, rightY + 238.0f, "Mature head: facing East",
+                         GLUT_BITMAP_HELVETICA_12, 0.72f, 0.82f, 0.88f);
+            }
+        }
+
         // Color customization swatches
         drawText(rightX + 12.0f, rightY + 252.0f, "PETAL COLOR", GLUT_BITMAP_HELVETICA_12, 0.65f, 0.86f, 0.74f);
         const auto& pal = Flower::getMetadata(sel->getSpecies()).palette;
@@ -300,6 +318,9 @@ void UI::render(int winW, int winH,
     addBottomBtn(BTN_SPEED_CYCLE, "Speed x1/2/4", 98.0f, state.simSpeed > 1.1f);
     addBottomBtn(BTN_SUN_DOWN, "Sun -", 56.0f);
     addBottomBtn(BTN_SUN_UP, "Sun +", 56.0f);
+    addBottomBtn(BTN_SUN_LEFT, "Sun <-", 64.0f);
+    addBottomBtn(BTN_SUN_RIGHT, "Sun ->", 64.0f);
+    addBottomBtn(BTN_MOVE_SUN, state.autoMoveSun ? "Stop Sun [M]" : "Move Sun [M]", 104.0f, state.autoMoveSun);
     addBottomBtn(BTN_DAY_NIGHT, lighting.isNight() ? "Day [N]" : "Night [N]", 92.0f, lighting.isNight());
 
     // Second row of bottom panel: Decorations & Resets
@@ -396,6 +417,27 @@ bool UI::handleClick(int mouseX, int mouseY, int winW, int winH,
                     state.statusMessage = lighting.isNight()
                                               ? "Night falls - the moon rises."
                                               : "Sunrise - daylight returns.";
+                    return true;
+                case BTN_MOVE_SUN:
+                    state.autoMoveSun = !state.autoMoveSun;
+                    if (state.autoMoveSun && lighting.isNight()) {
+                        lighting.setSunlight(0.90f);
+                    }
+                    state.statusMessage = state.autoMoveSun
+                                              ? "Sun moving across the sky - young sunflowers track it."
+                                              : "Stopped sun movement.";
+                    return true;
+                case BTN_SUN_LEFT:
+                    state.autoMoveSun = false;
+                    if (lighting.isNight()) lighting.setSunlight(0.90f);
+                    lighting.adjustSunAzimuth(0.12f);
+                    state.statusMessage = "Moved sun left (West).";
+                    return true;
+                case BTN_SUN_RIGHT:
+                    state.autoMoveSun = false;
+                    if (lighting.isNight()) lighting.setSunlight(0.90f);
+                    lighting.adjustSunAzimuth(-0.12f);
+                    state.statusMessage = "Moved sun right (East).";
                     return true;
                 case BTN_ADD_ROCK:
                     garden.getDecorations().addRock();

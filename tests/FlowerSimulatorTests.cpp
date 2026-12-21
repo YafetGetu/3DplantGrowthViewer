@@ -129,6 +129,17 @@ static void testDayNightCycle() {
 
     light.toggleDayNight();
     assert(!light.isNight());
+
+    // Moving sun azimuth sweeps from East (+X) to West (-X)
+    light.setSunAzimuth(0.05f);
+    float ex = 0.0f, ey = 0.0f, ez = 0.0f;
+    light.getCelestialPosition(ex, ey, ez);
+    assert(ex > 0.0f);
+
+    light.setSunAzimuth(0.95f);
+    float wx = 0.0f, wy = 0.0f, wz = 0.0f;
+    light.getCelestialPosition(wx, wy, wz);
+    assert(wx < 0.0f);
 }
 
 static void testCameraTopView() {
@@ -257,8 +268,8 @@ static void testSunflowerHeliotropismAndMaturity() {
     }
     assert(sf->getHeadYawDeg() > 60.0f);
 
-    // Grow to maturity (>= 0.96): stops tracking sun
-    while (sf->getGrowthProgress() < 0.98f) {
+    // Grow to full maturity (past young bloom window): stops tracking sun
+    for (int i = 0; i < 45; ++i) {
         sf->water(1.0f);
         sf->update(1.0f, 0.92f);
     }
