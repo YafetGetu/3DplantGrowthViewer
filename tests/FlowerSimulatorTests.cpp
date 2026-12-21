@@ -149,6 +149,37 @@ static void testCameraTopView() {
     assert(cam.isTopView());
 }
 
+static void testCameraVerticalAndFreeFly() {
+    Camera cam;
+    float x0 = 0.0f, y0 = 0.0f, z0 = 0.0f;
+    cam.getEye(x0, y0, z0);
+
+    // Orbit mode vertical movement (up/down)
+    cam.setMoveInput(0.0f, 0.0f, 1.0f);
+    for (int i = 0; i < 10; ++i) {
+        cam.update(0.05f);
+    }
+    float x1 = 0.0f, y1 = 0.0f, z1 = 0.0f;
+    cam.getEye(x1, y1, z1);
+    assert(y1 > y0 + 0.1f);
+
+    // Free-fly mode: vertical & forward 3D movement + full pitch look
+    cam.setFreeFly(true);
+    assert(cam.isFreeFly());
+    cam.orbit(0.0f, 40.0f); // look upward
+    assert(cam.getPitch() > 0.0f);
+
+    float fx0 = 0.0f, fy0 = 0.0f, fz0 = 0.0f;
+    cam.getEye(fx0, fy0, fz0);
+    cam.setMoveInput(0.0f, 0.0f, 1.0f);
+    for (int i = 0; i < 10; ++i) {
+        cam.update(0.05f);
+    }
+    float fx1 = 0.0f, fy1 = 0.0f, fz1 = 0.0f;
+    cam.getEye(fx1, fy1, fz1);
+    assert(fy1 > fy0 + 0.2f);
+}
+
 static void testRoseAndLilyStayOpenDayAndNight() {
     auto rose = Flower::create(1, FlowerSpecies::Rose, 0.0f, 0.0f);
     auto lily = Flower::create(2, FlowerSpecies::Lily, 1.0f, 0.0f);
@@ -264,6 +295,7 @@ int main() {
     testDecorations();
     testDayNightCycle();
     testCameraTopView();
+    testCameraVerticalAndFreeFly();
     testRoseAndLilyStayOpenDayAndNight();
     testTulipAndDaisyOpenDayCloseNightGradually();
     testSunflowerHeliotropismAndMaturity();

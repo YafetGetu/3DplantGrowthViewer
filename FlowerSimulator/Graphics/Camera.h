@@ -9,7 +9,7 @@ public:
     void apply() const;
     void orbit(float deltaYawDeg, float deltaPitchDeg);
     void zoom(float deltaDistance);
-    void pan(float forwardDelta, float rightDelta);
+    void pan(float forwardDelta, float rightDelta, float upDelta = 0.0f);
     void reset();
 
     void setTopView(bool enabled);

@@ -28,7 +28,8 @@ enum ButtonId {
     BTN_RESET_GARDEN = 411,
     BTN_SPEED_CYCLE  = 412,
     BTN_DAY_NIGHT    = 413,
-    BTN_TOP_VIEW     = 414
+    BTN_TOP_VIEW     = 414,
+    BTN_FREE_FLY     = 415
 };
 } // namespace
 
@@ -191,10 +192,10 @@ void UI::render(int winW, int winH,
     if (leftH > 430.0f) {
         float helpY = leftY + leftH - 74.0f;
         drawText(leftX + 12.0f, helpY, "Controls:", GLUT_BITMAP_HELVETICA_12, 0.65f, 0.72f, 0.78f);
-        drawText(leftX + 12.0f, helpY + 16.0f, "Left Click: Use Tool", GLUT_BITMAP_HELVETICA_12, 0.72f, 0.78f, 0.82f);
-        drawText(leftX + 12.0f, helpY + 32.0f, "Right Drag: Orbit Cam", GLUT_BITMAP_HELVETICA_12, 0.72f, 0.78f, 0.82f);
-        drawText(leftX + 12.0f, helpY + 48.0f, "Wheel/WASD: Zoom/Pan", GLUT_BITMAP_HELVETICA_12, 0.72f, 0.78f, 0.82f);
-        drawText(leftX + 12.0f, helpY + 64.0f, "T: Top View / 3D View", GLUT_BITMAP_HELVETICA_12, 0.72f, 0.78f, 0.82f);
+        drawText(leftX + 12.0f, helpY + 16.0f, "Right Drag: Look / Orbit", GLUT_BITMAP_HELVETICA_12, 0.72f, 0.78f, 0.82f);
+        drawText(leftX + 12.0f, helpY + 32.0f, "WASD + Q/E: Move 3D", GLUT_BITMAP_HELVETICA_12, 0.72f, 0.78f, 0.82f);
+        drawText(leftX + 12.0f, helpY + 48.0f, "F: Free Fly | T: Top View", GLUT_BITMAP_HELVETICA_12, 0.72f, 0.78f, 0.82f);
+        drawText(leftX + 12.0f, helpY + 64.0f, "Mid Drag: Vertical/Strafe", GLUT_BITMAP_HELVETICA_12, 0.72f, 0.78f, 0.82f);
     }
 
     // --- RIGHT PANEL: Selected Flower Info ---
@@ -309,7 +310,8 @@ void UI::render(int winW, int winH,
     addBottomBtn(BTN_TOGGLE_FENCE, "Fence", 70.0f, garden.getDecorations().isFenceEnabled());
     addBottomBtn(BTN_ADD_BUTTERFLY, "+ Butterfly", 92.0f);
     addBottomBtn(BTN_RESET_CAM, "Reset Cam [R]", 104.0f);
-    addBottomBtn(BTN_TOP_VIEW, camera.isTopView() ? "3D View [T]" : "Top View [T]", 104.0f, camera.isTopView());
+    addBottomBtn(BTN_TOP_VIEW, camera.isTopView() ? "3D View [T]" : "Top View [T]", 98.0f, camera.isTopView());
+    addBottomBtn(BTN_FREE_FLY, camera.isFreeFly() ? "Orbit [F]" : "Free Fly [F]", 98.0f, camera.isFreeFly());
     addBottomBtn(BTN_RESET_GARDEN, "Reset Garden", 104.0f);
 
     glDisable(GL_BLEND);
@@ -422,6 +424,12 @@ bool UI::handleClick(int mouseX, int mouseY, int winW, int winH,
                     state.statusMessage = camera.isTopView()
                                               ? "Top-down view enabled."
                                               : "3D orbit view restored.";
+                    return true;
+                case BTN_FREE_FLY:
+                    camera.setFreeFly(!camera.isFreeFly());
+                    state.statusMessage = camera.isFreeFly()
+                                              ? "Free-fly 3D mode: WASD + Q/E to fly, Right-drag to look."
+                                              : "Orbit mode restored.";
                     return true;
                 case BTN_RESET_GARDEN:
                     garden.resetGarden();

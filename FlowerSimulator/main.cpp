@@ -103,6 +103,17 @@ void timerCallback(int /*value*/) {
     if (dt > 0.1f) dt = 0.1f;
 
     gSimTimeSec += dt;
+
+    // Continuous 3D camera movement (WASD + Q/E vertical)
+    float moveFwd = (gKeyHeld['w'] || gKeyHeld['W'] ? 1.0f : 0.0f) -
+                    (gKeyHeld['s'] || gKeyHeld['S'] ? 1.0f : 0.0f);
+    float moveRgt = (gKeyHeld['d'] || gKeyHeld['D'] ? 1.0f : 0.0f) -
+                    (gKeyHeld['a'] || gKeyHeld['A'] ? 1.0f : 0.0f);
+    float moveUp  = (gKeyHeld['e'] || gKeyHeld['E'] ? 1.0f : 0.0f) -
+                    (gKeyHeld['q'] || gKeyHeld['Q'] ? 1.0f : 0.0f);
+    gCamera.setMoveInput(moveFwd, moveRgt, moveUp);
+    gCamera.update(dt);
+
     float lightX = 0.0f, lightY = 0.0f, lightZ = 0.0f;
     gLighting.getCelestialPosition(lightX, lightY, lightZ);
     gGarden.update(dt * gUIState.simSpeed, gLighting.getSunlight(), gUIState.simPaused,
@@ -200,10 +211,15 @@ void motionCallback(int x, int y) {
     gLastMouseY = y;
 
     if (gRightDragging) {
-        gCamera.orbit(static_cast<float>(-dx) * 0.45f, static_cast<float>(dy) * 0.35f);
+        float pitchDelta = static_cast<float>(gCamera.isFreeFly() ? -dy : dy) * 0.35f;
+        gCamera.orbit(static_cast<float>(-dx) * 0.45f, pitchDelta);
         glutPostRedisplay();
     } else if (gMiddleDragging) {
-        gCamera.pan(static_cast<float>(dy) * 0.02f, static_cast<float>(-dx) * 0.02f);
+        if (gCamera.isFreeFly()) {
+            gCamera.pan(static_cast<float>(-dy) * 0.02f, static_cast<float>(-dx) * 0.02f);
+        } else {
+            gCamera.pan(0.0f, static_cast<float>(-dx) * 0.02f, static_cast<float>(-dy) * 0.02f);
+        }
         glutPostRedisplay();
     }
 }
@@ -218,6 +234,9 @@ void mouseWheelCallback(int /*wheel*/, int direction, int /*x*/, int /*y*/) {
 }
 
 void keyboardCallback(unsigned char key, int /*x*/, int /*y*/) {
+    gKeyHeld[key] = true;
+    gCamera.setMoveBoost((glutGetModifiers() & GLUT_ACTIVE_SHIFT) != 0);
+
     if (key >= '1' && key <= '6') {
         gUIState.activeSpecies = static_cast<FlowerSim::FlowerSpecies>(key - '1');
         gUIState.activeTool = FlowerSim::GardenTool::Plant;
@@ -228,18 +247,11 @@ void keyboardCallback(unsigned char key, int /*x*/, int /*y*/) {
     }
 
     switch (key) {
-        case 'w': case 'W':
-            if (gGarden.waterSelected()) gUIState.statusMessage = "Watered selected flower.";
-            else gCamera.pan(0.35f, 0.0f);
-            break;
-        case 's': case 'S':
-            gCamera.pan(-0.35f, 0.0f);
-            break;
-        case 'a': case 'A':
-            gCamera.pan(0.0f, -0.35f);
-            break;
-        case 'd': case 'D':
-            gCamera.pan(0.0f, 0.35f);
+        case 'f': case 'F':
+            gCamera.setFreeFly(!gCamera.isFreeFly());
+            gUIState.statusMessage = gCamera.isFreeFly()
+                                         ? "Free-fly 3D mode: WASD + Q/E to fly, Right-drag to look."
+                                         : "Orbit mode restored.";
             break;
         case 'c': case 'C':
             if (gGarden.cycleSelectedColor()) gUIState.statusMessage = "Changed flower color.";
@@ -288,6 +300,14 @@ void keyboardCallback(unsigned char key, int /*x*/, int /*y*/) {
     glutPostRedisplay();
 }
 
+void keyboardUpCallback(unsigned char key, int /*x*/, int /*y*/) {
+    gKeyHeld[key] = false;
+    // Also clear opposite case in case Shift state changed while key was held
+    if (key >= 'a' && key <= 'z') gKeyHeld[key - 'a' + 'A'] = false;
+    if (key >= 'A' && key <= 'Z') gKeyHeld[key - 'A' + 'a'] = false;
+    gCamera.setMoveBoost((glutGetModifiers() & GLUT_ACTIVE_SHIFT) != 0);
+}
+
 void specialKeysCallback(int key, int /*x*/, int /*y*/) {
     switch (key) {
         case GLUT_KEY_LEFT:  gCamera.orbit(-6.0f, 0.0f); break;
@@ -321,6 +341,7 @@ int main(int argc, char** argv) {
     glutPassiveMotionFunc(passiveMotionCallback);
     glutMouseWheelFunc(mouseWheelCallback);
     glutKeyboardFunc(keyboardCallback);
+    glutKeyboardUpFunc(keyboardUpCallback);
     glutSpecialFunc(specialKeysCallback);
     glutTimerFunc(16, timerCallback, 0);
 

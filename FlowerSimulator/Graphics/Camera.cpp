@@ -195,7 +195,7 @@ void Camera::zoom(float deltaDistance) {
     }
 }
 
-void Camera::pan(float forwardDelta, float rightDelta) {
+void Camera::pan(float forwardDelta, float rightDelta, float upDelta) {
     const float yawRad = yaw_ * kDegToRad;
 
     if (freeFly_) {
@@ -203,7 +203,7 @@ void Camera::pan(float forwardDelta, float rightDelta) {
         const float rgtX = std::cos(yawRad);
         const float rgtZ = -std::sin(yawRad);
         eyeX_ += rgtX * rightDelta;
-        eyeY_ += forwardDelta;
+        eyeY_ += forwardDelta + upDelta;
         eyeZ_ += rgtZ * rightDelta;
         return;
     }
@@ -216,6 +216,7 @@ void Camera::pan(float forwardDelta, float rightDelta) {
     const float rgtZ = -std::sin(yawRad);
 
     targetX_ = Anim::clampf(targetX_ + fwdX * forwardDelta + rgtX * rightDelta, -7.5f, 7.5f);
+    targetY_ = Anim::clampf(targetY_ + upDelta, 0.1f, 8.0f);
     targetZ_ = Anim::clampf(targetZ_ + fwdZ * forwardDelta + rgtZ * rightDelta, -7.5f, 7.5f);
 }
 
@@ -268,13 +269,15 @@ void Camera::update(float dt) {
         const float speed = kOrbitSpeed * moveSpeedScale_;
 
         const float desiredX = (fwdX * moveForward_ + rgtX * moveRight_) * speed;
+        const float desiredY = moveUp_ * speed;
         const float desiredZ = (fwdZ * moveForward_ + rgtZ * moveRight_) * speed;
 
         velX_ += (desiredX - velX_) * blend;
+        velY_ += (desiredY - velY_) * blend;
         velZ_ += (desiredZ - velZ_) * blend;
-        velY_ = 0.0f;
 
         targetX_ = Anim::clampf(targetX_ + velX_ * dt, -7.5f, 7.5f);
+        targetY_ = Anim::clampf(targetY_ + velY_ * dt, 0.1f, 8.0f);
         targetZ_ = Anim::clampf(targetZ_ + velZ_ * dt, -7.5f, 7.5f);
     }
 }
