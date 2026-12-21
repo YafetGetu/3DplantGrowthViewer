@@ -541,8 +541,41 @@ void Decorations::addButterfly() {
     });
 }
 
+void Decorations::setLavenderTargets(const std::vector<Vec3>& targets) {
+    lavenderTargets_ = targets;
+    bees_.clear();
+    if (targets.empty()) return;
+
+    const size_t maxBees = 12;
+    for (size_t i = 0; i < targets.size() && bees_.size() < maxBees; ++i) {
+        const Vec3& pos = targets[i];
+        for (int k = 0; k < 2 && bees_.size() < maxBees; ++k) {
+            BeeItem bee;
+            bee.centerX = pos.x;
+            bee.centerZ = pos.z;
+            bee.baseY = std::max(0.55f, pos.y * 0.92f + 0.12f * static_cast<float>(k));
+            bee.radius = 0.24f + 0.10f * static_cast<float>(k);
+            bee.speed = 2.4f + 0.65f * static_cast<float>((i + k) % 3);
+            bee.phase = static_cast<float>(i * 2 + k) * 1.65f;
+            bees_.push_back(bee);
+        }
+    }
+}
+
+int Decorations::getActiveBeeCount(float sunlight) const {
+    float dayFactor = Anim::smoothstep(0.10f, 0.34f, Anim::clamp01(sunlight));
+    if (dayFactor <= 0.15f) return 0;
+    return static_cast<int>(bees_.size());
+}
+
+int Decorations::getActiveButterflyCount(float sunlight) const {
+    float dayFactor = Anim::smoothstep(0.10f, 0.34f, Anim::clamp01(sunlight));
+    if (dayFactor <= 0.15f) return 0;
+    return static_cast<int>(butterflies_.size());
+}
+
 void Decorations::update(float /*dt*/) {
-    // Cloud drift and butterfly paths are parameterized by timeSec in render()
+    // Cloud drift, bee, and butterfly paths are parameterized by timeSec in render()
 }
 
 void Decorations::render(float timeSec, float sunlight,
@@ -561,8 +594,12 @@ void Decorations::render(float timeSec, float sunlight,
     for (const auto& c : clouds_) {
         renderCloud(c, timeSec, sunlight, lightX, lightY, lightZ);
     }
-    for (const auto& b : butterflies_) {
-        renderButterfly(b, timeSec);
+    float dayFactor = Anim::smoothstep(0.10f, 0.34f, Anim::clamp01(sunlight));
+    for (size_t i = 0; i < butterflies_.size(); ++i) {
+        renderButterfly(butterflies_[i], i, timeSec, dayFactor);
+    }
+    for (const auto& bee : bees_) {
+        renderBee(bee, timeSec, dayFactor);
     }
     renderFireflies(timeSec, sunlight);
 }
@@ -991,20 +1028,37 @@ void Decorations::renderCloud(const CloudItem& c, float timeSec, float sunlight,
     glEnable(GL_LIGHTING);
 }
 
-void Decorations::renderButterfly(const ButterflyItem& b, float timeSec) const {
-    float t = timeSec * b.speed + b.phase;
-    float px = b.centerX + b.radius * std::sin(t);
-    float pz = b.centerZ + b.radius * 0.65f * std::sin(t * 2.0f);
-    float py = b.baseY + 0.18f * std::sin(t * 3.1f);
+void Decorations::renderButterfly(const ButterflyItem& b, size_t index,
+                                  float timeSec, float dayFactor) const {
+    if (dayFactor <= 0.15f) return;
 
-    float vx = b.radius * std::cos(t);
-    float vz = b.radius * 0.65f * 2.0f * std::cos(t * 2.0f);
+    float centerX = b.centerX;
+    float centerZ = b.centerZ;
+    float baseY = b.baseY;
+    float radius = b.radius;
+    if (!lavenderTargets_.empty()) {
+        const Vec3& target = lavenderTargets_[index % lavenderTargets_.size()];
+        centerX = Anim::lerpf(b.centerX, target.x, 0.72f);
+        centerZ = Anim::lerpf(b.centerZ, target.z, 0.72f);
+        baseY = std::max(0.75f, target.y + 0.25f);
+        radius = std::min(b.radius, 0.85f);
+    }
+
+    float t = timeSec * b.speed + b.phase;
+    float px = centerX + radius * std::sin(t);
+    float pz = centerZ + radius * 0.65f * std::sin(t * 2.0f);
+    float py = baseY + 0.18f * std::sin(t * 3.1f);
+
+    float vx = radius * std::cos(t);
+    float vz = radius * 0.65f * 2.0f * std::cos(t * 2.0f);
     float headingDeg = std::atan2(vx, vz) * (180.0f / 3.14159265f);
     float flapDeg = 42.0f * std::sin(timeSec * 14.0f + b.phase);
+    float scaleVis = Anim::smoothstep(0.15f, 0.35f, dayFactor);
 
     glPushMatrix();
     glTranslatef(px, py, pz);
     glRotatef(headingDeg, 0.0f, 1.0f, 0.0f);
+    glScalef(scaleVis, scaleVis, scaleVis);
 
     glColor3f(0.15f, 0.12f, 0.10f);
     glPushMatrix();
@@ -1026,6 +1080,70 @@ void Decorations::renderButterfly(const ButterflyItem& b, float timeSec) const {
         glEnd();
         glPopMatrix();
     }
+
+    glPopMatrix();
+}
+
+void Decorations::renderBee(const BeeItem& bee, float timeSec, float dayFactor) const {
+    if (dayFactor <= 0.15f) return;
+
+    float t = timeSec * bee.speed + bee.phase;
+    float px = bee.centerX + bee.radius * std::sin(t);
+    float pz = bee.centerZ + bee.radius * 0.78f * std::cos(t * 1.5f);
+    float py = bee.baseY + 0.08f * std::sin(t * 2.7f);
+
+    float vx = bee.radius * std::cos(t);
+    float vz = -bee.radius * 0.78f * 1.5f * std::sin(t * 1.5f);
+    float headingDeg = std::atan2(vx, vz) * (180.0f / 3.14159265f);
+    float wingFlap = 36.0f * std::sin(timeSec * 42.0f + bee.phase);
+    float scaleVis = Anim::smoothstep(0.15f, 0.35f, dayFactor);
+
+    glPushMatrix();
+    glTranslatef(px, py, pz);
+    glRotatef(headingDeg, 0.0f, 1.0f, 0.0f);
+    glScalef(scaleVis, scaleVis, scaleVis);
+
+    GLUquadric* quad = gluNewQuadric();
+
+    // Golden-yellow thorax/abdomen
+    glColor3f(0.96f, 0.76f, 0.12f);
+    glPushMatrix();
+    glScalef(0.024f, 0.022f, 0.044f);
+    gluSphere(quad, 1.0, 8, 6);
+    glPopMatrix();
+
+    // Dark stripe band & head
+    glColor3f(0.12f, 0.10f, 0.08f);
+    glPushMatrix();
+    glTranslatef(0.0f, 0.0f, -0.012f);
+    glScalef(0.025f, 0.023f, 0.014f);
+    gluSphere(quad, 1.0, 8, 6);
+    glPopMatrix();
+    glPushMatrix();
+    glTranslatef(0.0f, 0.002f, 0.036f);
+    glScalef(0.016f, 0.016f, 0.016f);
+    gluSphere(quad, 1.0, 6, 6);
+    glPopMatrix();
+
+    gluDeleteQuadric(quad);
+
+    // Translucent buzzing wings
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glColor4f(0.88f, 0.94f, 1.0f, 0.72f);
+    for (int side = -1; side <= 1; side += 2) {
+        glPushMatrix();
+        glTranslatef(static_cast<float>(side) * 0.014f, 0.016f, 0.005f);
+        glRotatef(static_cast<float>(side) * wingFlap, 0.0f, 0.0f, 1.0f);
+        glBegin(GL_TRIANGLES);
+        glNormal3f(0.0f, 1.0f, 0.0f);
+        glVertex3f(0.0f, 0.0f, 0.015f);
+        glVertex3f(static_cast<float>(side) * 0.055f, 0.008f, 0.010f);
+        glVertex3f(static_cast<float>(side) * 0.040f, 0.0f, -0.022f);
+        glEnd();
+        glPopMatrix();
+    }
+    glDisable(GL_BLEND);
 
     glPopMatrix();
 }

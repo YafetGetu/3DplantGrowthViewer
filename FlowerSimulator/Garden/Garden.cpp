@@ -145,9 +145,21 @@ bool Garden::cycleSelectedColor() {
     return true;
 }
 
-void Garden::update(float dt, float sunlight, bool paused) {
+void Garden::update(float dt, float sunlight, bool paused,
+                    float lightX, float lightY, float lightZ) {
     waterParticles_.update(dt);
     decorations_.update(dt);
+
+    std::vector<Vec3> lavenderTargets;
+    for (const auto& f : flowers_) {
+        if (f->getSpecies() == FlowerSpecies::Lavender &&
+            f->getGrowthProgress() >= 0.55f) {
+            lavenderTargets.push_back({ f->getX(), f->getCurrentHeight(), f->getZ() });
+        }
+        f->setLightPosition(lightX, lightY, lightZ);
+    }
+    decorations_.setLavenderTargets(lavenderTargets);
+
     if (paused) return;
     for (auto& f : flowers_) {
         f->update(dt, sunlight);

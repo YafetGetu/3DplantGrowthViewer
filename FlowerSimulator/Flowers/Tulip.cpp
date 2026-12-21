@@ -8,6 +8,11 @@
 
 namespace FlowerSim {
 
+float Tulip::getTargetOpenFactor(float sunlight) const {
+    // Opens in suitable light and warmth; closes as light/temperature decrease
+    return Anim::lerpf(0.06f, 1.0f, Anim::smoothstep(0.18f, 0.52f, sunlight));
+}
+
 void Tulip::renderSpecies(float stemT, float leafT, float budT,
                           float bloomT, float timeSec) const {
     float swayX = 0.0f, swayZ = 0.0f;
@@ -41,11 +46,12 @@ void Tulip::renderSpecies(float stemT, float leafT, float budT,
         glRotatef(swayZ * 0.7f, 0.0f, 0.0f, 1.0f);
 
         float budScale = Anim::easeOutBack(budT);
+        float effectiveBloom = bloomT * openFactor_;
         ColorRGB col = getHydratedColor();
 
         // Central pistil & 6 dark-tipped stamens visible as the goblet opens
-        if (bloomT > 0.15f) {
-            float stT = Anim::remapClamped(bloomT, 0.15f, 0.85f);
+        if (effectiveBloom > 0.15f) {
+            float stT = Anim::remapClamped(effectiveBloom, 0.15f, 0.85f);
             glColor3f(0.84f, 0.88f, 0.42f);
             drawCylinderSegment(0.012f * stT, 0.008f * stT, 0.11f * budScale * stT, 6);
             for (int s = 0; s < 6; ++s) {
@@ -64,9 +70,9 @@ void Tulip::renderSpecies(float stemT, float leafT, float budT,
         // Inner & outer 3 tepals forming a tight egg/goblet
         for (int layer = 0; layer < 2; ++layer) {
             float angleOffset = (layer == 0) ? 0.0f : 60.0f;
-            float baseTilt = (layer == 0) ? 7.0f : 11.0f;
+            float baseTilt = (layer == 0) ? 5.0f : 8.0f;
             float openTilt = (layer == 0) ? 24.0f : 34.0f;
-            float tilt = Anim::lerpf(baseTilt, openTilt, bloomT);
+            float tilt = Anim::lerpf(baseTilt, openTilt, effectiveBloom);
             float shade = (layer == 0) ? 0.93f : 1.0f;
             float rOff = (layer == 0) ? 0.020f : 0.030f;
 

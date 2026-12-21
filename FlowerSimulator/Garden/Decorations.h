@@ -47,6 +47,15 @@ struct ButterflyItem {
     ColorRGB color;
 };
 
+struct BeeItem {
+    float centerX = 0.0f;
+    float centerZ = 0.0f;
+    float baseY = 1.0f;
+    float radius = 0.35f;
+    float speed = 2.6f;
+    float phase = 0.0f;
+};
+
 class Decorations {
 public:
     Decorations();
@@ -65,6 +74,10 @@ public:
     int getButterflyCount() const { return static_cast<int>(butterflies_.size()); }
     int getCloudCount() const { return static_cast<int>(clouds_.size()); }
 
+    void setLavenderTargets(const std::vector<Vec3>& targets);
+    int getActiveBeeCount(float sunlight) const;
+    int getActiveButterflyCount(float sunlight) const;
+
     void update(float dt);
     void render(float timeSec, float sunlight = 0.78f,
                 float lightX = 12.0f, float lightY = 12.0f, float lightZ = 7.0f) const;
@@ -75,6 +88,8 @@ private:
     std::vector<TreeItem> trees_;
     std::vector<CloudItem> clouds_;
     std::vector<ButterflyItem> butterflies_;
+    std::vector<BeeItem> bees_;
+    std::vector<Vec3> lavenderTargets_;
 
     void renderFence() const;
     void renderRock(const RockItem& r) const;
@@ -83,7 +98,9 @@ private:
     void renderFireflies(float timeSec, float sunlight) const;
     void renderCloud(const CloudItem& c, float timeSec, float sunlight,
                      float lightX, float lightY, float lightZ) const;
-    void renderButterfly(const ButterflyItem& b, float timeSec) const;
+    void renderButterfly(const ButterflyItem& b, size_t index,
+                         float timeSec, float dayFactor) const;
+    void renderBee(const BeeItem& bee, float timeSec, float dayFactor) const;
 };
 
 } // namespace FlowerSim

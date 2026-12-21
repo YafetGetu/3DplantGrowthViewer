@@ -40,14 +40,27 @@ void Rose::renderSpecies(float stemT, float leafT, float budT,
     }
 
     // Compound trifoliate rose leaves (petiole + 3 leaflets)
+    // Day: leaves face available light; Animation: gentle leaf movement
     if (leafT > 0.01f) {
         float lScale = Anim::easeOutCubic(leafT);
+        float lx = 0.0f, ly = 1.0f, lz = 0.0f;
+        getLocalLightDir(lx, ly, lz);
+        float lightYawDeg = std::atan2(lx, lz) * (180.0f / 3.14159265f);
+
         for (int i = 0; i < 3; ++i) {
             float hFrac = 0.28f + 0.20f * static_cast<float>(i);
+            float baseYaw = static_cast<float>(i * 120 + 20);
+            float yawDelta = wrapAngleDeg(lightYawDeg - baseYaw);
+            float phototropismYaw = yawDelta * 0.22f * dayFactor_;
+            float phototropismLift = -10.0f * dayFactor_ * Anim::clamp01(ly);
+            float leafFlutterX = std::sin(timeSec * 1.9f + windPhase_ + static_cast<float>(i) * 1.3f) * 3.5f;
+            float leafFlutterZ = std::cos(timeSec * 1.4f + windPhase_ + static_cast<float>(i) * 0.9f) * 2.5f;
+
             glPushMatrix();
             glTranslatef(0.0f, stemH * hFrac, 0.0f);
-            glRotatef(static_cast<float>(i * 120 + 20), 0.0f, 1.0f, 0.0f);
-            glRotatef(Anim::lerpf(74.0f, 30.0f, lScale), 1.0f, 0.0f, 0.0f);
+            glRotatef(baseYaw + phototropismYaw, 0.0f, 1.0f, 0.0f);
+            glRotatef(Anim::lerpf(74.0f, 30.0f, lScale) + phototropismLift + leafFlutterX, 1.0f, 0.0f, 0.0f);
+            glRotatef(leafFlutterZ, 0.0f, 0.0f, 1.0f);
 
             // Petiole
             glColor3f(gr, gg, gb);

@@ -6,6 +6,7 @@
 #endif
 #include <GL/gl.h>
 #include <GL/glu.h>
+#include <cmath>
 
 namespace FlowerSim {
 
@@ -20,15 +21,18 @@ void Lily::renderSpecies(float stemT, float leafT, float budT,
 
     drawSegmentedStem(stemH, 0.032f, 0.020f, swayX, swayZ, gr, gg, gb, 6);
 
-    // Spiraled lance-shaped leaves along the stem
+    // Spiraled lance-shaped leaves along the stem with gentle movement
     if (leafT > 0.01f) {
         float lScale = Anim::easeOutCubic(leafT);
         for (int i = 0; i < 6; ++i) {
             float hFrac = 0.18f + 0.10f * static_cast<float>(i);
+            float leafWaveX = std::sin(timeSec * 1.7f + windPhase_ + static_cast<float>(i) * 0.9f) * 3.2f;
+            float leafWaveZ = std::cos(timeSec * 1.3f + windPhase_ + static_cast<float>(i) * 1.1f) * 2.2f;
             glPushMatrix();
             glTranslatef(0.0f, stemH * hFrac, 0.0f);
             glRotatef(static_cast<float>(i * 68), 0.0f, 1.0f, 0.0f);
-            glRotatef(Anim::lerpf(72.0f, 36.0f, lScale), 1.0f, 0.0f, 0.0f);
+            glRotatef(Anim::lerpf(72.0f, 36.0f, lScale) + leafWaveX, 1.0f, 0.0f, 0.0f);
+            glRotatef(leafWaveZ, 0.0f, 0.0f, 1.0f);
             drawLeaf(0.32f * lScale, 0.072f * lScale, 22.0f, gr, gg, gb);
             glPopMatrix();
         }
@@ -61,12 +65,15 @@ void Lily::renderSpecies(float stemT, float leafT, float budT,
 
             for (int p = 0; p < 3; ++p) {
                 float angle = angleOff + static_cast<float>(p) * 120.0f;
+                float petalWave = std::sin(timeSec * 1.5f + windPhase_
+                                           + static_cast<float>(p) * 1.15f
+                                           + static_cast<float>(whorl) * 0.7f) * 2.8f;
                 glPushMatrix();
                 glRotatef(angle, 0.0f, 1.0f, 0.0f);
                 glTranslatef(0.0f, 0.0f, 0.022f * budScale);
-                glRotatef(tilt, 1.0f, 0.0f, 0.0f);
+                glRotatef(tilt + petalWave, 1.0f, 0.0f, 0.0f);
                 drawCurvedPetal(0.33f * budScale, width * budScale,
-                                -16.0f, 38.0f * bloomT,
+                                -16.0f, 38.0f * bloomT + petalWave * 0.8f,
                                 col.r * shade, col.g * shade, col.b * shade, 0.80f, 0.14f);
                 glPopMatrix();
             }

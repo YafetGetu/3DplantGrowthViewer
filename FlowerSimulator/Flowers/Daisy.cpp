@@ -9,6 +9,10 @@
 
 namespace FlowerSim {
 
+float Daisy::getTargetOpenFactor(float sunlight) const {
+    return Anim::smoothstep(0.15f, 0.45f, sunlight);
+}
+
 void Daisy::renderSpecies(float stemT, float leafT, float budT,
                           float bloomT, float timeSec) const {
     float swayX = 0.0f, swayZ = 0.0f;
@@ -70,9 +74,11 @@ void Daisy::renderSpecies(float stemT, float leafT, float budT,
         }
         glPopMatrix();
 
-        // 20 slender individual ray petals
+        // 20 slender individual ray petals (fold inward at night)
         const int petalCount = 20;
-        float openAngle = Anim::lerpf(8.0f, 88.0f, bloomT);
+        float effectiveBloom = bloomT * openFactor_;
+        float openAngle = Anim::lerpf(-14.0f, 88.0f, effectiveBloom);
+        float tipCurl = Anim::lerpf(-20.0f, 8.0f, effectiveBloom);
         for (int p = 0; p < petalCount; ++p) {
             float angle = static_cast<float>(p) * (360.0f / static_cast<float>(petalCount));
             float shade = (p % 2 == 0) ? 1.0f : 0.96f;
@@ -80,7 +86,7 @@ void Daisy::renderSpecies(float stemT, float leafT, float budT,
             glRotatef(angle, 0.0f, 1.0f, 0.0f);
             glTranslatef(0.0f, 0.015f * headScale, 0.060f * headScale);
             glRotatef(openAngle, 1.0f, 0.0f, 0.0f);
-            drawCurvedPetal(0.19f * headScale, 0.042f * headScale, -4.0f, 8.0f * bloomT,
+            drawCurvedPetal(0.19f * headScale, 0.042f * headScale, -4.0f, tipCurl,
                             col.r * shade, col.g * shade, col.b * shade, 0.90f, 0.06f);
             glPopMatrix();
         }

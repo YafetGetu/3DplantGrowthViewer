@@ -103,7 +103,10 @@ void timerCallback(int /*value*/) {
     if (dt > 0.1f) dt = 0.1f;
 
     gSimTimeSec += dt;
-    gGarden.update(dt * gUIState.simSpeed, gLighting.getSunlight(), gUIState.simPaused);
+    float lightX = 0.0f, lightY = 0.0f, lightZ = 0.0f;
+    gLighting.getCelestialPosition(lightX, lightY, lightZ);
+    gGarden.update(dt * gUIState.simSpeed, gLighting.getSunlight(), gUIState.simPaused,
+                   lightX, lightY, lightZ);
 
     glutPostRedisplay();
     glutTimerFunc(16, timerCallback, 0);

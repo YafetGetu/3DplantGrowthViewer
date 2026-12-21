@@ -15,7 +15,8 @@ class Garden {
 public:
     Garden();
 
-    void update(float dt, float sunlight, bool paused);
+    void update(float dt, float sunlight, bool paused,
+                float lightX = -12.0f, float lightY = 12.0f, float lightZ = -17.0f);
     void render(float timeSec, bool showPlantingGrid,
                 float hoverX, float hoverZ, bool hoverValid,
                 float sunlight = 0.78f,

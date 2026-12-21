@@ -31,6 +31,7 @@ public:
 
     void update(float dt, float sunlight);
     void render(float timeSec) const;
+    void setLightPosition(float lx, float ly, float lz);
 
     void water(float amount = 0.45f);
     void setColor(const ColorRGB& color);
@@ -52,6 +53,10 @@ public:
     void setSelected(bool sel) { selected_ = sel; }
     const ColorRGB& getColor() const { return color_; }
     int getColorIndex() const { return colorIndex_; }
+    float getOpenFactor() const { return openFactor_; }
+    float getDayFactor() const { return dayFactor_; }
+    float getHeadYawDeg() const { return headYawDeg_; }
+    float getHeadPitchDeg() const { return headPitchDeg_; }
 
     static const SpeciesMetadata& getMetadata(FlowerSpecies species);
     static std::unique_ptr<Flower> create(int id, FlowerSpecies species, float x, float z);
@@ -60,6 +65,14 @@ protected:
     // Each species implements its own progressive animated 3D model
     virtual void renderSpecies(float stemT, float leafT, float budT,
                                float bloomT, float timeSec) const = 0;
+
+    // Day/night & species-specific behavioral hooks
+    virtual float getTargetOpenFactor(float sunlight) const;
+    virtual float getOpenCloseRate() const { return 0.55f; }
+    virtual void updateSpeciesBehavior(float dt, float sunlight);
+
+    void getLocalLightDir(float& outX, float& outY, float& outZ) const;
+    static float wrapAngleDeg(float deg);
 
     // Shared procedural 3D building blocks (DRY)
     static void drawCylinderSegment(float rBottom, float rTop, float height, int slices = 10);
@@ -89,6 +102,14 @@ protected:
     float windPhase_;
     bool isPausedByWater_;
     bool selected_;
+    float sunlight_;
+    float dayFactor_;
+    float openFactor_;
+    float lightDirX_;
+    float lightDirY_;
+    float lightDirZ_;
+    float headYawDeg_;
+    float headPitchDeg_;
 };
 
 } // namespace FlowerSim

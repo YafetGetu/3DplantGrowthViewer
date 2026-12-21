@@ -1,0 +1,6 @@
+CompileFlags:
+  Add:
+    - -IC:/Projects/3Dflowergrowth/build/_deps/freeglut-src/include
+    - -DFREEGLUT_STATIC
+    - -DNOMINMAX
+    - -std=c++17

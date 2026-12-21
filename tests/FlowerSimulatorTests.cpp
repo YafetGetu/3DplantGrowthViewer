@@ -1,4 +1,5 @@
 #include "../FlowerSimulator/Flowers/Flower.h"
+#include "../FlowerSimulator/Flowers/Sunflower.h"
 #include "../FlowerSimulator/Garden/Garden.h"
 #include "../FlowerSimulator/Garden/Soil.h"
 #include "../FlowerSimulator/Graphics/Animation.h"
@@ -148,6 +149,114 @@ static void testCameraTopView() {
     assert(cam.isTopView());
 }
 
+static void testRoseAndLilyStayOpenDayAndNight() {
+    auto rose = Flower::create(1, FlowerSpecies::Rose, 0.0f, 0.0f);
+    auto lily = Flower::create(2, FlowerSpecies::Lily, 1.0f, 0.0f);
+
+    for (int i = 0; i < 10; ++i) {
+        rose->update(0.5f, 0.90f);
+        lily->update(0.5f, 0.90f);
+    }
+    assert(std::abs(rose->getOpenFactor() - 1.0f) < 1e-4f);
+    assert(std::abs(lily->getOpenFactor() - 1.0f) < 1e-4f);
+
+    for (int i = 0; i < 10; ++i) {
+        rose->update(0.5f, 0.04f);
+        lily->update(0.5f, 0.04f);
+    }
+    assert(std::abs(rose->getOpenFactor() - 1.0f) < 1e-4f);
+    assert(std::abs(lily->getOpenFactor() - 1.0f) < 1e-4f);
+}
+
+static void testTulipAndDaisyOpenDayCloseNightGradually() {
+    auto tulip = Flower::create(1, FlowerSpecies::Tulip, 0.0f, 0.0f);
+    auto daisy = Flower::create(2, FlowerSpecies::Daisy, 1.0f, 0.0f);
+
+    tulip->update(0.5f, 0.90f);
+    daisy->update(0.5f, 0.90f);
+    assert(tulip->getOpenFactor() > 0.95f);
+    assert(daisy->getOpenFactor() > 0.95f);
+
+    // Gradual closing at night: after 0.5s it is closing, not instant 0
+    tulip->update(0.5f, 0.04f);
+    daisy->update(0.5f, 0.04f);
+    assert(tulip->getOpenFactor() < 0.95f && tulip->getOpenFactor() > 0.15f);
+    assert(daisy->getOpenFactor() < 0.95f && daisy->getOpenFactor() > 0.15f);
+
+    // After several seconds at night, both are closed
+    for (int i = 0; i < 10; ++i) {
+        tulip->update(0.5f, 0.04f);
+        daisy->update(0.5f, 0.04f);
+    }
+    assert(tulip->getOpenFactor() < 0.10f);
+    assert(daisy->getOpenFactor() < 0.05f);
+
+    // Reopening in daytime light
+    for (int i = 0; i < 10; ++i) {
+        tulip->update(0.5f, 0.90f);
+        daisy->update(0.5f, 0.90f);
+    }
+    assert(tulip->getOpenFactor() > 0.95f);
+    assert(daisy->getOpenFactor() > 0.95f);
+}
+
+static void testSunflowerHeliotropismAndMaturity() {
+    auto sfPtr = Flower::create(1, FlowerSpecies::Sunflower, 0.0f, 0.0f);
+    auto* sf = dynamic_cast<Sunflower*>(sfPtr.get());
+    assert(sf != nullptr);
+
+    // Grow into young budding/early-blooming stage (between 0.55 and 0.96)
+    while (sf->getGrowthProgress() < 0.72f) {
+        sf->water(1.0f);
+        sf->update(1.0f, 0.92f);
+    }
+    assert(sf->isTrackingSun());
+
+    // Place sun in the West (-X) during day: young head rotates toward -90 deg
+    sf->setLightPosition(-20.0f, 12.0f, 0.0f);
+    for (int i = 0; i < 16; ++i) {
+        sf->water(1.0f);
+        sf->update(0.5f, 0.92f);
+    }
+    assert(sf->getHeadYawDeg() < -60.0f);
+
+    // At night, young head repositions toward East (+90 deg)
+    for (int i = 0; i < 20; ++i) {
+        sf->update(0.5f, 0.04f);
+    }
+    assert(sf->getHeadYawDeg() > 60.0f);
+
+    // Grow to maturity (>= 0.96): stops tracking sun
+    while (sf->getGrowthProgress() < 0.98f) {
+        sf->water(1.0f);
+        sf->update(1.0f, 0.92f);
+    }
+    assert(!sf->isTrackingSun());
+    sf->setLightPosition(-20.0f, 12.0f, 0.0f);
+    for (int i = 0; i < 10; ++i) {
+        sf->update(0.5f, 0.92f);
+    }
+    assert(sf->getHeadYawDeg() > 80.0f); // stays facing East
+}
+
+static void testLavenderBeesAndButterfliesDayNight() {
+    Garden garden;
+    std::string err;
+    assert(garden.plantFlower(FlowerSpecies::Lavender, 2.0f, 1.0f, 0, &err));
+
+    // Grow lavender so it has flower spikes (>= 0.55)
+    for (int i = 0; i < 25; ++i) {
+        garden.waterSelected(1.0f);
+        garden.update(1.0f, 0.92f, false);
+    }
+    assert(garden.getDecorations().getActiveBeeCount(0.92f) > 0);
+    assert(garden.getDecorations().getActiveButterflyCount(0.92f) > 0);
+
+    // At night, bees and butterflies disappear
+    assert(garden.getDecorations().getActiveBeeCount(0.04f) == 0);
+    assert(garden.getDecorations().getActiveButterflyCount(0.04f) == 0);
+}
+
 int main() {
     testStageTransitions();
     testWaterAndGrowthSystem();
@@ -155,6 +264,10 @@ int main() {
     testDecorations();
     testDayNightCycle();
     testCameraTopView();
+    testRoseAndLilyStayOpenDayAndNight();
+    testTulipAndDaisyOpenDayCloseNightGradually();
+    testSunflowerHeliotropismAndMaturity();
+    testLavenderBeesAndButterfliesDayNight();
     std::cout << "All FlowerSimulator unit tests passed." << std::endl;
     return 0;
 }

@@ -9,6 +9,50 @@
 
 namespace FlowerSim {
 
+namespace {
+constexpr float kEastYawDeg = 90.0f;
+constexpr float kEastPitchDeg = 48.0f;
+constexpr float kMatureProgress = 0.96f;
+}
+
+bool Sunflower::isTrackingSun() const {
+    return growthProgress_ >= 0.55f && growthProgress_ < kMatureProgress;
+}
+
+void Sunflower::updateSpeciesBehavior(float dt, float /*sunlight*/) {
+    if (dt <= 0.0f) return;
+
+    float targetYaw = kEastYawDeg;
+    float targetPitch = kEastPitchDeg;
+
+    // Young sunflower heads track the sun during the day and reposition east at night.
+    // Mature sunflower heads stop tracking and remain facing east.
+    if (isTrackingSun() && dayFactor_ >= 0.5f) {
+        float horiz = std::sqrt(lightDirX_ * lightDirX_ + lightDirZ_ * lightDirZ_);
+        targetYaw = std::atan2(lightDirX_, lightDirZ_) * (180.0f / 3.14159265f);
+        targetPitch = Anim::clampf(std::atan2(horiz, lightDirY_) * (180.0f / 3.14159265f),
+                                   20.0f, 68.0f);
+    }
+
+    // Slowly rotate the flower head toward its target orientation
+    const float yawRate = 28.0f * dt;
+    const float pitchRate = 18.0f * dt;
+
+    float yawDelta = wrapAngleDeg(targetYaw - headYawDeg_);
+    if (std::abs(yawDelta) <= yawRate) {
+        headYawDeg_ = targetYaw;
+    } else {
+        headYawDeg_ = wrapAngleDeg(headYawDeg_ + (yawDelta > 0.0f ? yawRate : -yawRate));
+    }
+
+    float pitchDelta = targetPitch - headPitchDeg_;
+    if (std::abs(pitchDelta) <= pitchRate) {
+        headPitchDeg_ = targetPitch;
+    } else {
+        headPitchDeg_ += (pitchDelta > 0.0f ? pitchRate : -pitchRate);
+    }
+}
+
 void Sunflower::renderSpecies(float stemT, float leafT, float budT,
                               float bloomT, float timeSec) const {
     float swayX = 0.0f, swayZ = 0.0f;
@@ -40,7 +84,10 @@ void Sunflower::renderSpecies(float stemT, float leafT, float budT,
         glTranslatef(0.0f, stemH, 0.0f);
         glRotatef(swayX * 0.55f, 1.0f, 0.0f, 0.0f);
         glRotatef(swayZ * 0.55f, 0.0f, 0.0f, 1.0f);
-        glRotatef(Anim::lerpf(14.0f, 52.0f, budT), 1.0f, 0.0f, 0.0f);
+        // Orient head in world space (compensate for plant's base rotationY_)
+        glRotatef(-rotationY_, 0.0f, 1.0f, 0.0f);
+        glRotatef(headYawDeg_, 0.0f, 1.0f, 0.0f);
+        glRotatef(Anim::lerpf(14.0f, headPitchDeg_, budT), 1.0f, 0.0f, 0.0f);
 
         float headScale = Anim::easeOutBack(budT);
         ColorRGB col = getHydratedColor();

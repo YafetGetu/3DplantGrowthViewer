@@ -103,7 +103,15 @@ Flower::Flower(int id, FlowerSpecies species, float x, float z)
       rotationY_(static_cast<float>((id * 53) % 360)),
       windPhase_(static_cast<float>(id) * 1.17f + x * 0.45f + z * 0.35f),
       isPausedByWater_(false),
-      selected_(false) {
+      selected_(false),
+      sunlight_(0.78f),
+      dayFactor_(1.0f),
+      openFactor_(1.0f),
+      lightDirX_(-0.52f),
+      lightDirY_(0.42f),
+      lightDirZ_(-0.74f),
+      headYawDeg_(90.0f),
+      headPitchDeg_(48.0f) {
     const auto& meta = getMetadata(species);
     color_ = meta.palette.front();
 }
@@ -145,11 +153,61 @@ void Flower::cycleColor() {
     setColorIndex(colorIndex_ + 1);
 }
 
+void Flower::setLightPosition(float lx, float ly, float lz) {
+    float dx = lx - x_;
+    float dy = ly - getCurrentHeight();
+    float dz = lz - z_;
+    float len = std::sqrt(dx * dx + dy * dy + dz * dz);
+    if (len > 1.0e-5f) {
+        lightDirX_ = dx / len;
+        lightDirY_ = dy / len;
+        lightDirZ_ = dz / len;
+    }
+}
+
+float Flower::getTargetOpenFactor(float /*sunlight*/) const {
+    return 1.0f;
+}
+
+void Flower::updateSpeciesBehavior(float /*dt*/, float /*sunlight*/) {
+}
+
+void Flower::getLocalLightDir(float& outX, float& outY, float& outZ) const {
+    float rad = -rotationY_ * (3.14159265f / 180.0f);
+    float c = std::cos(rad);
+    float s = std::sin(rad);
+    outX = lightDirX_ * c + lightDirZ_ * s;
+    outY = lightDirY_;
+    outZ = -lightDirX_ * s + lightDirZ_ * c;
+}
+
+float Flower::wrapAngleDeg(float deg) {
+    while (deg > 180.0f) deg -= 360.0f;
+    while (deg < -180.0f) deg += 360.0f;
+    return deg;
+}
+
 void Flower::update(float dt, float sunlight) {
     if (dt <= 0.0f) return;
 
+    sunlight_ = Anim::clamp01(sunlight);
+    dayFactor_ = Anim::smoothstep(0.10f, 0.34f, sunlight_);
+
+    // Gradually open or close petals according to species light/warmth response
+    float targetOpen = getTargetOpenFactor(sunlight_);
+    float maxStep = getOpenCloseRate() * dt;
+    float diff = targetOpen - openFactor_;
+    if (std::abs(diff) <= maxStep) {
+        openFactor_ = targetOpen;
+    } else {
+        openFactor_ += (diff > 0.0f ? maxStep : -maxStep);
+    }
+    openFactor_ = Anim::clamp01(openFactor_);
+
+    updateSpeciesBehavior(dt, sunlight_);
+
     // Water evaporates over time; higher sunlight increases evaporation slightly.
-    float evapRate = 0.010f + 0.016f * Anim::clamp01(sunlight);
+    float evapRate = 0.010f + 0.016f * sunlight_;
     waterLevel_ = Anim::clamp01(waterLevel_ - evapRate * dt);
 
     if (waterLevel_ <= 0.05f) {
@@ -159,7 +217,7 @@ void Flower::update(float dt, float sunlight) {
 
     isPausedByWater_ = false;
     if (growthProgress_ < 1.0f) {
-        float sunFactor = 0.42f + 0.88f * Anim::clamp01(sunlight);
+        float sunFactor = 0.42f + 0.88f * sunlight_;
         float waterFactor = 0.50f + 0.50f * waterLevel_;
         float delta = getGrowthSpeed() * sunFactor * waterFactor * dt;
         growthProgress_ = Anim::clamp01(growthProgress_ + delta);
