@@ -1,0 +1,21 @@
+# Build artifacts
+build/
+out/
+vcpkg_installed/
+*.exe
+*.obj
+*.pdb
+*.ilk
+*.dll
+
+# IDE & OS
+.vs/
+.vscode/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
+
+# Environment & secrets
+.env
+.env.*
